@@ -105,7 +105,7 @@ export function seedDemo(context: Context): void {
     const namesakes = (emails.get(mailbox) ?? 0) + 1;
     emails.set(mailbox, namesakes);
 
-    const tenureDays = Math.floor(30 + random() ** 1.6 * 365 * 11);
+    const tenureDays = Math.floor(1 + random() ** 1.1 * 365 * 11);
     const leftDate = left ? addDays(today, -Math.floor(between(1, 700))) : null;
     const hireDate = addDays(leftDate ?? today, -tenureDays);
     const id = db.run(

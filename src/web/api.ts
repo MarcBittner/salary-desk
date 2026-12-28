@@ -1,0 +1,86 @@
+import { useCallback, useEffect, useState } from 'react';
+
+export class ApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export const SIGNED_OUT = 'salary-desk:signed-out';
+
+interface Options {
+  method?: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  json?: unknown;
+  file?: File;
+  signal?: AbortSignal;
+}
+
+export async function api<T>(url: string, { method, json, file, signal }: Options = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: method ?? 'GET',
+      signal: signal ?? null,
+      ...(json !== undefined && { body: JSON.stringify(json), headers: { 'content-type': 'application/json' } }),
+      ...(file && { body: file, headers: { 'content-type': 'application/octet-stream' } }),
+    });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new ApiError(0, 'OFFLINE', 'The server cannot be reached. Check the connection and try again');
+  }
+  if (response.status === 204) return undefined as T;
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (body.code === 'SIGNED_OUT') window.dispatchEvent(new Event(SIGNED_OUT));
+    throw new ApiError(response.status, body.code ?? 'UNKNOWN', body.message ?? `The server answered ${response.status}`);
+  }
+  return body as T;
+}
+
+export interface Loaded<T> {
+  data: T | null;
+  error: string | null;
+  loading: boolean;
+  reload: () => void;
+}
+
+/** Keeps showing the previous answer while the next one loads, so filtering does not make the page jump. */
+export function useApi<T>(url: string): Loaded<T> {
+  const [state, setState] = useState<Omit<Loaded<T>, 'reload'>>({ data: null, error: null, loading: true });
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    const abort = new AbortController();
+    setState((before) => ({ ...before, loading: true }));
+    api<T>(url, { signal: abort.signal }).then(
+      (data) => setState({ data, error: null, loading: false }),
+      (error: Error) => {
+        if (!abort.signal.aborted) setState({ data: null, error: error.message, loading: false });
+      },
+    );
+    return () => abort.abort();
+  }, [url, round]);
+  const reload = useCallback(() => setRound((n) => n + 1), []);
+  return { ...state, reload };
+}
+
+/** Runs one write at a time and keeps its error for display. */
+export function useAction() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const run = useCallback(async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await work();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught : new ApiError(0, 'UNKNOWN', String(caught)));
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+  return { busy, error, run, clear: useCallback(() => setError(null), []) };
+}
