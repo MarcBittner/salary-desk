@@ -1,12 +1,15 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { cloneElement, type ReactElement, type ReactNode, useEffect, useId, useRef } from 'react';
 
-export function Field({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
+type Control = ReactElement<{ id?: string; 'aria-describedby'?: string | undefined }>;
+
+export function Field({ label, hint, children }: { label: string; hint?: string; children: Control }) {
+  const id = useId();
   return (
-    <label className="field">
-      <span>{label}</span>
-      {children}
-      {hint && <small>{hint}</small>}
-    </label>
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      {cloneElement(children, { id, 'aria-describedby': hint ? `${id}-hint` : undefined })}
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
+    </div>
   );
 }
 

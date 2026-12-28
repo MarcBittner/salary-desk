@@ -33,12 +33,13 @@ export async function api<T>(url: string, { method, json, file, signal }: Option
     throw new ApiError(0, 'OFFLINE', 'The server cannot be reached. Check the connection and try again');
   }
   if (response.status === 204) return undefined as T;
-  const body = await response.json().catch(() => ({}));
   if (!response.ok) {
+    // A proxy in between may answer an error without JSON.
+    const body = await response.json().catch(() => ({}));
     if (body.code === 'SIGNED_OUT') window.dispatchEvent(new Event(SIGNED_OUT));
     throw new ApiError(response.status, body.code ?? 'UNKNOWN', body.message ?? `The server answered ${response.status}`);
   }
-  return body as T;
+  return (await response.json()) as T;
 }
 
 export interface Loaded<T> {
@@ -56,7 +57,9 @@ export function useApi<T>(url: string): Loaded<T> {
     const abort = new AbortController();
     setState((before) => ({ ...before, loading: true }));
     api<T>(url, { signal: abort.signal }).then(
-      (data) => setState({ data, error: null, loading: false }),
+      (data) => {
+        if (!abort.signal.aborted) setState({ data, error: null, loading: false });
+      },
       (error: Error) => {
         if (!abort.signal.aborted) setState({ data: null, error: error.message, loading: false });
       },

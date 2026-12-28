@@ -32,7 +32,9 @@ export function App() {
     window.addEventListener(SIGNED_OUT, signedOut);
     return () => window.removeEventListener(SIGNED_OUT, signedOut);
   }, [run]);
-  useEffect(() => window.scrollTo(0, 0), [pathname]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   if (session === undefined) return error ? <main><Notice kind="error">{error.message}</Notice></main> : <p className="loading">Loading…</p>;
   if (session === null) return <SignInPage onSignedIn={setSession} />;
