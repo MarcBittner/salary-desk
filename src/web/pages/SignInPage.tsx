@@ -8,6 +8,15 @@ interface Credentials {
   password: string;
 }
 
+export function Introduction() {
+  return (
+    <>
+      <h1>Salary Desk</h1>
+      <p>Salaries of the whole organisation, across countries, in one place.</p>
+    </>
+  );
+}
+
 export function SignInPage({ onSignedIn }: { onSignedIn: (session: Session) => void }) {
   const { data } = useApi<{ demo: Credentials | null }>('/api/sign-in-hint');
   const [form, setForm] = useState<Credentials>({ user: '', password: '' });
@@ -19,8 +28,7 @@ export function SignInPage({ onSignedIn }: { onSignedIn: (session: Session) => v
     });
   return (
     <main className="sign-in">
-      <h1>Salary Desk</h1>
-      <p>Salaries of the whole organisation, across countries, in one place.</p>
+      <Introduction />
       {data?.demo && (
         <section className="card demo-door">
           <h2>Look around the demo</h2>

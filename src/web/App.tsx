@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import type { Session } from '../shared/types.ts';
-import { api, SIGNED_OUT, useAction } from './api.ts';
+import { api, SIGNED_OUT, untilServerIsUp, useAction } from './api.ts';
 import { Notice } from './components/ui.tsx';
 import { ChangeLogPage } from './pages/ChangeLogPage.tsx';
 import { EmployeePage } from './pages/EmployeePage.tsx';
@@ -10,7 +10,7 @@ import { ImportPage } from './pages/ImportPage.tsx';
 import { InsightsPage } from './pages/InsightsPage.tsx';
 import { NewEmployeePage } from './pages/NewEmployeePage.tsx';
 import { SetupPage } from './pages/SetupPage.tsx';
-import { SignInPage } from './pages/SignInPage.tsx';
+import { Introduction, SignInPage } from './pages/SignInPage.tsx';
 import { ReferenceProvider } from './reference.tsx';
 
 const PAGES = [
@@ -21,13 +21,30 @@ const PAGES = [
   ['/log', 'Change log'],
 ] as const;
 
+const SLOW_MS = 400;
+
+function Opening() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!slow) return <p className="loading">Loading…</p>;
+  return (
+    <main className="sign-in">
+      <Introduction />
+      <p className="muted" role="status">The data is on its way. This can take up to 20 seconds.</p>
+    </main>
+  );
+}
+
 export function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const { error, run } = useAction();
   const { pathname } = useLocation();
 
   useEffect(() => {
-    run(async () => setSession((await api<{ session: Session | null }>('/api/session')).session));
+    run(async () => setSession((await untilServerIsUp(() => api<{ session: Session | null }>('/api/session'))).session));
     const signedOut = () => setSession(null);
     window.addEventListener(SIGNED_OUT, signedOut);
     return () => window.removeEventListener(SIGNED_OUT, signedOut);
@@ -36,7 +53,7 @@ export function App() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  if (session === undefined) return error ? <main><Notice kind="error">{error.message}</Notice></main> : <p className="loading">Loading…</p>;
+  if (session === undefined) return error ? <main><Notice kind="error">{error.message}</Notice></main> : <Opening />;
   if (session === null) return <SignInPage onSignedIn={setSession} />;
 
   const signOut = () => run(async () => {

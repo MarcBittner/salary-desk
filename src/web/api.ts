@@ -42,6 +42,24 @@ export async function api<T>(url: string, { method, json, file, signal }: Option
   return (await response.json()) as T;
 }
 
+const NOT_UP_YET = [0, 502, 503, 504];
+const RETRY_MS = 2_000;
+const RETRY_FOR_MS = 60_000;
+
+/** Asks again while the server is still starting; any other error is passed on at once. */
+export async function untilServerIsUp<T>(ask: () => Promise<T>): Promise<T> {
+  const lastTry = Date.now() + RETRY_FOR_MS;
+  for (;;) {
+    try {
+      return await ask();
+    } catch (error) {
+      const startingUp = error instanceof ApiError && NOT_UP_YET.includes(error.status);
+      if (!startingUp || Date.now() + RETRY_MS > lastTry) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+  }
+}
+
 export interface Loaded<T> {
   data: T | null;
   error: string | null;
