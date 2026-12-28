@@ -33,7 +33,7 @@ function Opening() {
   return (
     <main className="sign-in">
       <Introduction />
-      <p className="muted" role="status">The data is on its way. This can take up to 20 seconds.</p>
+      <p className="muted" role="status">The data is on its way. This can take up to 30 seconds.</p>
     </main>
   );
 }
