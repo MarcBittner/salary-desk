@@ -13,7 +13,7 @@ test('a server that is starting is asked every 2 seconds for a minute, any other
     });
   };
 
-  for (const status of [0, 502, 503, 504]) {
+  for (const status of [0, 429, 502, 503, 504]) {
     const ask = failing(status, 3);
     const answer = untilServerIsUp(ask);
     await vi.advanceTimersByTimeAsync(5_999);
@@ -28,7 +28,7 @@ test('a server that is starting is asked every 2 seconds for a minute, any other
   expect(await outcome).toBe(503);
   expect(never).toHaveBeenCalledTimes(31);
 
-  for (const status of [401, 404, 429, 500]) {
+  for (const status of [401, 404, 500]) {
     const ask = failing(status);
     await expect(untilServerIsUp(ask)).rejects.toMatchObject({ status });
     expect(ask).toHaveBeenCalledTimes(1);

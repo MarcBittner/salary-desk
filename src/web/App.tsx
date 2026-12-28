@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router';
 import type { Session } from '../shared/types.ts';
 import { api, SIGNED_OUT, untilServerIsUp, useAction } from './api.ts';
@@ -43,17 +43,29 @@ export function App() {
   const { error, run } = useAction();
   const { pathname } = useLocation();
 
+  const askSession = useCallback(
+    () => run(async () => setSession((await untilServerIsUp(() => api<{ session: Session | null }>('/api/session'))).session)),
+    [run],
+  );
   useEffect(() => {
-    run(async () => setSession((await untilServerIsUp(() => api<{ session: Session | null }>('/api/session'))).session));
+    askSession();
     const signedOut = () => setSession(null);
     window.addEventListener(SIGNED_OUT, signedOut);
     return () => window.removeEventListener(SIGNED_OUT, signedOut);
-  }, [run]);
+  }, [askSession]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  if (session === undefined) return error ? <main><Notice kind="error">{error.message}</Notice></main> : <Opening />;
+  if (session === undefined && !error) return <Opening />;
+  if (session === undefined) {
+    return (
+      <main>
+        <Notice kind="error">{error?.message}</Notice>
+        <button type="button" onClick={askSession}>Try again</button>
+      </main>
+    );
+  }
   if (session === null) return <SignInPage onSignedIn={setSession} />;
 
   const signOut = () => run(async () => {

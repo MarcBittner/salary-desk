@@ -42,7 +42,7 @@ export async function api<T>(url: string, { method, json, file, signal }: Option
   return (await response.json()) as T;
 }
 
-const NOT_UP_YET = [0, 502, 503, 504];
+const NOT_UP_YET = [0, 429, 502, 503, 504];
 const RETRY_MS = 2_000;
 const RETRY_FOR_MS = 60_000;
 
