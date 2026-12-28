@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { monthsBefore } from '../../shared/dates.ts';
 import { formatPercent } from '../../shared/format.ts';
 import { GROUP_BYS, type GroupBy, type GroupPay, type Insights, LEVEL_NAMES, type Level, type OutlierRow, type PaySummary } from '../../shared/types.ts';
 import { useApi } from '../api.ts';
@@ -56,8 +57,8 @@ export function InsightsPage() {
 
 function Spend({ data }: { data: Insights }) {
   const { summary, currency, trend, noRaise } = data;
-  const yearAgo = trend.at(-13);
   const now = trend.at(-1)!;
+  const yearAgo = trend.find((point) => point.date === `${monthsBefore(now.date, 12).slice(0, 7)}-01`);
   const growth = yearAgo?.total ? ((now.total - yearAgo.total) / yearAgo.total) * 100 : null;
   return (
     <>

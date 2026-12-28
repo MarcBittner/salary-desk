@@ -48,7 +48,7 @@ export function ImportPage() {
           </Field>
           <Field label="New salaries start on"><input type="date" required value={effectiveFrom} onChange={(e) => { setEffectiveFrom(e.target.value); startOver(); }} /></Field>
           <div className="row"><button type="submit" className="primary" disabled={busy || !file}>{busy && !preview ? 'Checking…' : 'Check the file'}</button></div>
-          <p className="muted">Checking changes nothing. You see every change first and then decide.</p>
+          <p className="muted">Checking changes nothing. You see what the import would do and then decide.</p>
         </form>
         <section className="card">
           <h2>How to prepare the file</h2>

@@ -75,7 +75,7 @@ input, select { font: inherit; color: inherit; background: #fff; border: 1px sol
 .field { display: grid; gap: .25rem; font-size: .87rem; min-width: 0; align-content: start; }
 .field > label { color: var(--ink-soft); }
 .field small { color: var(--ink-soft); }
-.field input, .field select { width: 100%; font-size: .95rem; }
+.field input, .field select { width: 100%; font-size: .95rem; min-height: 2.35rem; }
 .check { display: flex; gap: .5rem; align-items: center; }
 .filters { display: flex; flex-wrap: wrap; gap: .7rem; align-items: flex-end; margin-bottom: .9rem; }
 .filters .field { flex: 0 1 165px; }
@@ -87,7 +87,9 @@ thead th { border-top: 0; font-size: .82rem; color: var(--ink-soft); font-weight
 tbody th { font-weight: 500; white-space: nowrap; }
 .num { text-align: right; white-space: nowrap; }
 .nowrap { white-space: nowrap; }
-.wrap { min-width: 260px; }
+.lines td { white-space: nowrap; }
+.wrap, .lines td.wrap { min-width: 260px; white-space: normal; }
+.lines td.note { white-space: normal; min-width: 120px; overflow-wrap: anywhere; }
 .wide { min-width: 220px; }
 tr.void { color: var(--ink-soft); }
 tr.void .amount { text-decoration: line-through; }
@@ -104,8 +106,8 @@ tr.void .amount { text-decoration: line-through; }
 .notice.good { background: var(--good-soft); color: var(--accent-dark); }
 .problem { color: var(--error); }
 
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 1px; margin: 0 0 1rem; background: var(--rule); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
-.tiles > div { background: var(--surface); padding: .9rem 1.1rem; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 1px; margin: 0 0 1rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+.tiles > div { box-shadow: 0 0 0 1px var(--rule); padding: .9rem 1.1rem; }
 .tiles dt, .tiles small { color: var(--ink-soft); font-size: .85rem; }
 .tiles dd { margin: .1rem 0; font-size: 1.6rem; line-height: 1.2; font-weight: 650; }
 .figure { font-size: 1.7rem; font-weight: 650; line-height: 1.2; margin: 0 0 .3rem; }
@@ -136,7 +138,7 @@ tr.void .amount { text-decoration: line-through; }
 .range .band { fill: var(--band); }
 .range .median { stroke: var(--accent-dark); stroke-width: 3; }
 .range .marker { fill: var(--ink); stroke: #fff; stroke-width: 2; }
-@media (max-width: 560px) { .chart text { font-size: 17px; } .chart .minor { display: none; } }
+@media (max-width: 560px) { .chart text { font-size: 17px; } }
 
 dialog { border: 0; border-radius: 12px; padding: 1.2rem; width: min(640px, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 2rem); overflow-y: auto; color: inherit; }
 dialog::backdrop { background: rgb(12 30 24 / .5); }
@@ -148,3 +150,4 @@ dialog .stack + .stack { margin-top: .9rem; }
 .rate { display: flex; flex-wrap: wrap; gap: .5rem; }
 .rate input { width: 110px; }
 details summary { cursor: pointer; }
+.demo-door .muted { margin-top: .75rem; }

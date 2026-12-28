@@ -4,8 +4,8 @@ import { count, day, people, shortMoney, wholeMoney } from '../display.ts';
 
 const WIDTH = 640;
 const HEIGHT = 220;
-const LEFT = 52;
-const BOTTOM = 26;
+const LEFT = 62;
+const BOTTOM = 34;
 const TOP = 14;
 
 function niceTicks(max: number): number[] {

@@ -84,7 +84,7 @@ function Employee({ id }: { id: string }) {
       <section className="card">
         <h2>Salary history</h2>
         <TableBox label="Salary history">
-          <table>
+          <table className="lines">
             <thead><tr><th>From</th><th className="num">Annual salary</th><th className="num">Change</th><th>Reason</th><th>Note</th><th>Entered</th><th /></tr></thead>
             <tbody>
               {history.map((record) => (
@@ -93,7 +93,7 @@ function Employee({ id }: { id: string }) {
                   <td className="num amount">{formatCents(record.amountCents, record.currency)}</td>
                   <td className="num">{record.changePercent === null ? '' : formatPercent(record.changePercent, { sign: true })}</td>
                   <td>{record.reason}</td>
-                  <td>{record.note}</td>
+                  <td className="note">{record.note}</td>
                   <td className="muted">{day(record.createdAt)}, {record.createdBy}</td>
                   <td>{(record.state === 'scheduled' || record.state === 'current') && history.filter((r) => !r.withdrawnAt).length > 1 && record.reason !== 'Starting salary' && (
                     <button type="button" onClick={() => setWithdrawing(record)}>Withdraw</button>

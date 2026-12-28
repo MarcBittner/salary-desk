@@ -76,7 +76,7 @@ export function EmployeesPage() {
           {data.total === 0 ? <p className="card empty">Nobody matches. Clear a filter or change the search.</p> : (
             <div className={loading ? 'refreshing' : undefined}>
               <TableBox label="Employees">
-                <table>
+                <table className="lines">
                   <thead>
                     <tr>
                       {COLUMNS.map(([key, name]) => (
