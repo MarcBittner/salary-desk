@@ -46,7 +46,7 @@ Web software where an HR manager keeps the salaries of 10,000 people in several 
 | SQLite in one process, insights computed in memory and cached. | A database server: more to run than 10,000 people need. |
 | `node:sqlite`, used only in `src/server/db.ts`. | A native module: the image would need building per processor. |
 
-Every API route that reads or changes HR data needs a session. The check follows the matched route, so a new route is closed by default, and [test/access.test.ts](test/access.test.ts) tries every protected route signed out in twelve spellings, read and write. Type check, tests and build are one [workflow](.github/workflows/ci.yml).
+Every API route that reads or changes HR data needs a session. The check follows the matched route, so a new route is closed by default, and [test/access.test.ts](test/access.test.ts) tries every protected route signed out in twelve spellings, read and write. [Development](#development) has the commands for type check, tests and build.
 
 ## At 100,000 people
 
