@@ -27,6 +27,7 @@ Web software where an HR manager keeps the salaries of 10,000 people in several 
 | "Please make incremental commits so we can understand how your solution evolved" | Same history. | Commit history |
 | "Show strong engineering fundamentals & product thinking" | Append-only pay history, amounts in whole hundredths, preview before bulk changes, routes closed by default. | [database](src/server/db.ts), [sign-in check](src/server/auth.ts), Choices below |
 | "Write production‑quality code and tests" | Unit and API tests, a test that tries every protected route signed out, a browser walk through the pages. | [access test](test/access.test.ts), [API tests](test/api.test.ts), [browser walk](e2e/walk.spec.ts) |
+| "Use AI intentionally while maintaining correctness and quality" | The AI line below; the tests and the browser walk hold correctness. | [AI](#ai), [tests](test), [browser walk](e2e/walk.spec.ts) |
 
 ## Choices
 
@@ -45,7 +46,56 @@ Web software where an HR manager keeps the salaries of 10,000 people in several 
 | SQLite in one process, insights computed in memory and cached. | A database server: more to run than 10,000 people need. |
 | `node:sqlite`, used only in `src/server/db.ts`. | A native module: the image would need building per processor. |
 
-Every API route that reads or changes HR data needs a session. The check follows the matched route, so a new route is closed by default, and [test/access.test.ts](test/access.test.ts) tries every protected route signed out in twelve spellings, read and write.
+Every API route that reads or changes HR data needs a session. The check follows the matched route, so a new route is closed by default, and [test/access.test.ts](test/access.test.ts) tries every protected route signed out in twelve spellings, read and write. Type check, tests and build [run on every push](.github/workflows/ci.yml).
+
+## At 100,000 people
+
+Measured with 100,000 current and 6,500 former made-up employees, one request at a time, on the development machine (not the live demo): insights 4.1 s first and 3.1 s repeated, employee list 1.6 s, search by name 0.1 s, memory up to about 950 MB, database file about 90 MB.
+
+| Part | Today | Change at that size |
+|---|---|---|
+| Insights | Each person's current salary and peer comparison are cached; totals and the two-year trend are computed on every request. | Store monthly totals; compute outside the request process. |
+| Employee list | The current salary is looked up in the query for everyone before the page is cut. | Keep the current salary in its own table. |
+| SQLite, one process | A long request makes others wait. | A database server such as PostgreSQL, and several app processes with a shared cache. |
+| Import | One file takes up to 20,000 rows and 8 MB. | Larger files run as a background job with progress. |
+| Several users | One account; a stale edit or preview is refused. | Named accounts and roles. |
+
+## Legal duties on pay data
+
+A short summary of EU rules, not legal advice. National law adds to both.
+
+[GDPR, Regulation (EU) 2016/679](https://eur-lex.europa.eu/eli/reg/2016/679/oj):
+
+| Duty | The app | The operator |
+|---|---|---|
+| Lawful basis and purpose (Art. 5, 6) | Holds salary and the employee details needed to report on it. | Names the basis, such as the employment contract or a legal duty, and the purpose. |
+| Access control and security (Art. 32) | Sign-in on every route with HR data, limited sign-in attempts. | Provides HTTPS, disk encryption, backups, and limits who has the password. |
+| Records and logs (Art. 30) | Change log of who changed what and when. Viewing and exporting are not logged. | Keeps the record of processing; logs access where needed. |
+| Retention (Art. 5(1)(e)) | Keeps everything, former employees included. | Sets how long, per country. |
+| Deletion (Art. 17) | No delete function; pay history is append-only. | Deletes or anonymises in the database once no legal duty requires the record (Art. 17(3)(b)). |
+| Access requests (Art. 15) | The employee page shows details, salary and history; the list exports current data. | Verifies the person and answers within one month (Art. 12(3)). |
+
+Append-only history serves correction and audit. It does not override a deletion duty: when retention ends, the records have to be removed outside the app.
+
+[EU Pay Transparency Directive 2023/970](https://eur-lex.europa.eu/eli/dir/2023/970/oj): member states had to transpose it by 7 June 2026. Employers with 100 or more workers report pay gaps, starting in 2027 or 2031 by size. A joint pay assessment with workers' representatives is due when a gap in average pay of at least 5% in a category of workers is not justified by objective, gender-neutral criteria and not remedied within six months of the report.
+
+| Duty | The app | The operator |
+|---|---|---|
+| Pay information on request (Art. 7) | Shows one person's pay against peers; Insights, filtered to that group and grouped by gender, exports the average by sex. | Defines work of equal value and answers the worker. |
+| Gap reporting (Art. 9) | Median gap on base salary, by group and level. Averages by gender can be exported; the mean gap itself, variable pay and pay quartiles are not reported. | Produces and files the report. |
+| Joint assessment (Art. 10) | Its median figures help find groups to check; the 5% test is on averages. | Runs the test and the assessment. |
+
+## Left out, and why
+
+| Left out | Why |
+|---|---|
+| Several users and roles | The task names one HR manager. |
+| Approval steps | They need those roles. |
+| Bonus, equity, variable pay | Salary here means base salary, so amounts compare. |
+| Salary bands | Peer medians answer the comparison without band data. |
+| Transfer history | Filters use what a person is today. |
+| Deletion and retention rules | Periods differ by country and are the operator's decision. |
+| Bulk edit of details | Import covers it. |
 
 ## AI
 
