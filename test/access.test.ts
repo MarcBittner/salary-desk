@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, RouteOptions } from 'fastify';
 import { beforeAll, describe, expect, test } from 'vitest';
 import { buildApp } from '../src/server/app.ts';
 import { openDb } from '../src/server/db.ts';
@@ -47,20 +47,26 @@ const SPELLINGS: Record<string, (path: string) => string> = {
 };
 
 describe('signed out', () => {
-  const routes = new Set<string>();
+  const routes: RouteOptions[] = [];
   const db = openDb(':memory:');
   let app: FastifyInstance;
 
   beforeAll(async () => {
     app = await buildApp(
       { db, account: { user: 'hr', name: 'Test HR', password: PASSWORD }, demo: true, today: () => TODAY },
-      ({ method, url }) => [method].flat().filter((name) => name !== 'HEAD').forEach((name) => routes.add(`${name} ${url}`)),
+      (route) => routes.push(route),
     );
   });
 
-  test('the two lists name every route there is', () => {
-    const concrete = [...routes].map((route) => route.replace(':recordId', '1').replace(':id', '1').replace(':code', 'EUR'));
-    expect(concrete.sort()).toEqual([...PUBLIC, ...PROTECTED].sort());
+  test('the two lists name every route there is, and only the public ones are open', () => {
+    const name = ({ method, url, constraints }: RouteOptions) => `${String(method).replace('HEAD,GET', 'GET')} ${url}${constraints ? JSON.stringify(constraints) : ''}`;
+    // Fastify answers HEAD wherever there is a GET. A HEAD of its own would stay in the list.
+    const gets = routes.filter((route) => route.method === 'GET').map((route) => route.url);
+    const own = routes.filter((route) => !(route.method === 'HEAD' && gets.includes(route.url)));
+    const concrete = (list: RouteOptions[]) =>
+      list.map((route) => name(route).replace(':recordId', '1').replace(':id', '1').replace(':code', 'EUR')).sort();
+    expect(concrete(own.filter((route) => route.config?.public))).toEqual([...PUBLIC].sort());
+    expect(concrete(own.filter((route) => !route.config?.public))).toEqual([...PROTECTED].sort());
   });
 
   test.each(Object.entries(SPELLINGS))('%s: nothing is read and nothing is written', async (_name, spell) => {
