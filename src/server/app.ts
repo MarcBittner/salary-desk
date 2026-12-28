@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type RouteOptions } from 'fastify';
 import { ZodError } from 'zod';
 import { registerAuth } from './auth.ts';
 import type { Context } from './context.ts';
@@ -18,7 +18,7 @@ const SECURITY_HEADERS = {
   'referrer-policy': 'same-origin',
 };
 
-export async function buildApp(context: Context): Promise<FastifyInstance> {
+export async function buildApp(context: Context, onRoute?: (route: RouteOptions) => void): Promise<FastifyInstance> {
   const isEmpty = !context.db.get('SELECT 1 FROM employees');
   if (context.demo && isEmpty) resetDemo(context);
 
@@ -28,9 +28,10 @@ export async function buildApp(context: Context): Promise<FastifyInstance> {
     trustProxy: (_address, hop) => hop < 1,
   });
 
+  if (onRoute) app.addHook('onRoute', onRoute);
   app.addHook('onSend', async (request, reply) => {
     reply.headers(SECURITY_HEADERS);
-    if (request.url.startsWith('/api')) reply.header('cache-control', 'no-store');
+    if (!request.is404 && !request.routeOptions.config.public) reply.header('cache-control', 'no-store');
   });
 
   app.setErrorHandler((error, request, reply) => {
@@ -51,7 +52,7 @@ export async function buildApp(context: Context): Promise<FastifyInstance> {
     return reply.code(500).send({ code: 'INTERNAL', message: 'Something went wrong on our side. Nothing was changed' });
   });
 
-  app.get('/health', async () => {
+  app.get('/health', { config: { public: true } }, async () => {
     context.db.get('SELECT 1');
     return { status: 'ok' };
   });
@@ -60,6 +61,10 @@ export async function buildApp(context: Context): Promise<FastifyInstance> {
 
   const hasWebBuild = existsSync(`${WEB_ROOT}/index.html`);
   if (hasWebBuild) {
+    // Routes added from here on are the files of the built page.
+    app.addHook('onRoute', (route) => {
+      route.config = { ...route.config, public: true };
+    });
     await app.register(fastifyStatic, {
       root: WEB_ROOT,
       setHeaders: (reply, path) =>

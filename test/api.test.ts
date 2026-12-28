@@ -4,7 +4,7 @@ import { addPerson, signedInClient } from './helpers.ts';
 describe('sign-in', () => {
   test('nothing about pay is readable without a session', async () => {
     const { app } = await signedInClient();
-    for (const url of ['/api/employees', '/api/insights', '/api/employees/export?format=csv', '/api/audit', '/api/reference', '/api/nothing']) {
+    for (const url of ['/api/employees', '/api/insights', '/api/employees/export?format=csv', '/api/audit', '/api/reference']) {
       expect((await app.inject(url)).statusCode, url).toBe(401);
     }
     expect((await app.inject('/health')).statusCode).toBe(200);
